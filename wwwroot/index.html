@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stok Takip Otomasyonu - Yönetim Paneli</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @keyframes modalGiriş {
+            from { transform: scale(0.95); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .animasyon-modal {
+            animation: modalGiriş 0.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-gray-100 font-sans antialiased">
+
+    <nav class="bg-gray-800 border-b border-gray-700 p-4 shadow-md">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold tracking-wider text-emerald-400">Stok Takip ve Otomasyon Sistemi</h1>
+            <span class="bg-emerald-500/10 text-emerald-400 px-3 py-1 rounded-full text-xs font-semibold border border-emerald-500/20">Yönetim Paneli v1.8</span>
+        </div>
+    </nav>
+
+    <main class="container mx-auto p-6 grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <div class="lg:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-4 mb-2">
+            <div class="bg-gray-800 p-5 rounded-xl border border-gray-700 shadow-md flex justify-between items-center">
+                <div>
+                    <p class="text-xs text-gray-400 uppercase font-medium">Toplam Ürün Çeşidi</p>
+                    <h3 id="statToplamCesit" class="text-2xl font-bold text-emerald-400 mt-1">0</h3>
+                </div>
+                <div class="text-2xl p-2 bg-emerald-500/10 text-emerald-400 rounded-lg">📦</div>
+            </div>
+            <div class="bg-gray-800 p-5 rounded-xl border border-gray-700 shadow-md flex justify-between items-center">
+                <div>
+                    <p class="text-xs text-gray-400 uppercase font-medium">Toplam Depo Değeri</p>
+                    <h3 id="statToplamDeger" class="text-2xl font-bold text-blue-400 mt-1">0 TL</h3>
+                </div>
+                <div class="text-2xl p-2 bg-blue-500/10 text-blue-400 rounded-lg">💰</div>
+            </div>
+            <div class="bg-gray-800 p-5 rounded-xl border border-gray-700 shadow-md flex justify-between items-center">
+                <div>
+                    <p class="text-xs text-gray-400 uppercase font-medium">Kritik Stok Uyarısı</p>
+                    <h3 id="statKritikSayi" class="text-2xl font-bold text-red-400 mt-1">0</h3>
+                </div>
+                <div class="text-2xl p-2 bg-red-500/10 text-red-400 rounded-lg">🚨</div>
+            </div>
+        </div>
+        
+        <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow-xl h-fit">
+            <h2 class="text-lg font-semibold text-emerald-400 mb-4 border-b border-gray-700 pb-2">Yeni Ürün Kaydı</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 uppercase mb-1">Ürün Adı</label>
+                    <input type="text" id="urunAdi" class="w-full bg-gray-900 border border-gray-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 uppercase mb-1">Kategori</label>
+                    <select id="urunKategori" class="w-full bg-gray-900 border border-gray-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none text-gray-300">
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 uppercase mb-1">Fiyat (TL)</label>
+                    <input type="number" id="urunFiyat" class="w-full bg-gray-900 border border-gray-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-400 uppercase mb-1">Stok Adedi</label>
+                    <input type="number" id="urunStok" class="w-full bg-gray-900 border border-gray-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                </div>
+                <button onclick="urunEkle()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-medium py-2.5 rounded-lg transition duration-200 cursor-pointer shadow-lg shadow-emerald-600/20 text-sm">
+                    Ürün Kaydet
+                </button>
+            </div>
+        </div>
+
+        <div class="lg:col-span-2 space-y-6">
+            
+            <div class="bg-gray-800 p-5 rounded-xl border border-gray-700 shadow-xl">
+                <h2 class="text-sm font-semibold uppercase tracking-wider text-blue-400 mb-3 flex items-center gap-2">
+                    📊 Canlı Depo Stok Dağılımı
+                </h2>
+                <div class="h-48 relative w-full">
+                    <canvas id="stokGrafik"></canvas>
+                </div>
+            </div>
+
+            <div class="bg-gray-800 p-6 rounded-xl border border-gray-700 shadow-xl">
+                <div class="flex flex-col md:flex-row gap-3 mb-4 justify-between items-center bg-gray-900/40 p-3 rounded-xl border border-gray-700/60">
+                    <div class="w-full md:w-48 relative">
+                        <input type="text" id="aramaKutusu" oninput="tabloyuFiltreleVeBas()" placeholder="Ürün adı ile ara..." class="w-full bg-gray-800 border border-gray-600 rounded-lg pl-3 pr-8 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none placeholder-gray-500">
+                        <span class="absolute right-2.5 top-2.5 text-xs">🔍</span>
+                    </div>
+                    
+                    <div class="w-full md:w-44">
+                        <select id="kategoriFiltre" onchange="tabloyuFiltreleVeBas()" class="w-full bg-gray-800 border border-gray-600 rounded-lg px-2.5 py-2 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none text-gray-300">
+                        </select>
+                    </div>
+
+                    <label class="flex items-center space-x-2.5 text-sm text-gray-300 cursor-pointer select-none w-full md:w-auto justify-end">
+                        <input type="checkbox" id="kritikFiltre" onchange="tabloyuFiltreleVeBas()" class="w-4 h-4 rounded bg-gray-900 border-gray-600 text-emerald-500 focus:ring-emerald-500 focus:ring-offset-0">
+                        <span class="font-medium text-gray-300 text-xs uppercase tracking-wider">⚠️ Sadece Kritik</span>
+                    </label>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-gray-700 text-xs uppercase text-gray-400 tracking-wider">
+                                <th class="py-3 px-4">ID</th>
+                                <th class="py-3 px-4">Ürün Adı</th>
+                                <th class="py-3 px-4">Kategori</th>
+                                <th class="py-3 px-4">Fiyat</th>
+                                <th class="py-3 px-4">Stok</th>
+                                <th class="py-3 px-4">Durum</th>
+                                <th class="py-3 px-4 text-right">İşlemler</th>
+                            </tr>
+                        </thead>
+                        <tbody id="urunTabloGövde" class="divide-y divide-gray-700/50 text-sm">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="stokModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center hidden z-50 transition-all">
+        <div class="bg-gray-800 border border-gray-700 p-6 rounded-2xl w-full max-w-md shadow-2xl animasyon-modal">
+            <h3 id="modalBaslik" class="text-lg font-bold text-emerald-400 border-b border-gray-700 pb-2">Stok Güncelleme</h3>
+            <p id="modalAciklama" class="text-sm text-gray-400 my-4">Lütfen işlem miktarını giriniz.</p>
+            
+            <div class="mb-5">
+                <label class="block text-xs font-medium text-gray-400 uppercase mb-1">Miktar</label>
+                <input type="number" id="modalAdetInput" class="w-full bg-gray-900 border border-gray-600 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-emerald-500 focus:outline-none text-center font-bold text-lg" value="10">
+            </div>
+
+            <div class="flex justify-end space-x-3">
+                <button onclick="modalKapat()" class="bg-gray-700 hover:bg-gray-600 text-gray-300 font-medium px-4 py-2 rounded-lg text-sm transition cursor-pointer">
+                    İptal
+                </button>
+                <button onclick="modalOnayla()" id="modalOnayButon" class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-5 py-2 rounded-lg text-sm transition cursor-pointer shadow-lg">
+                    Onayla
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let tumUrunler = [];
+        let seciliUrunData = null;
+        let stokGrafikObjesi = null;
+
+        document.addEventListener("DOMContentLoaded", () => {
+            kategorileriGetir(); 
+            urunleriListele();
+            istatistikleriGetir();
+        });
+
+        async function kategorileriGetir() {
+            try {
+                const response = await fetch('/api/urunler/kategoriler');
+                const kategoriler = await response.json();
+                
+                const selectMenü = document.getElementById('urunKategori');
+                selectMenü.innerHTML = '';
+                
+                const filtreMenü = document.getElementById('kategoriFiltre');
+                filtreMenü.innerHTML = '<option value="hepsi">Tüm Kategoriler</option>';
+
+                kategoriler.forEach(kat => {
+                    selectMenü.innerHTML += `<option value="${kat.id}">${kat.ad}</option>`;
+                    filtreMenü.innerHTML += `<option value="${kat.id}">${kat.ad}</option>`;
+                });
+            } catch (error) {
+                console.error("Kategoriler yüklenirken hata oluştu: ", error);
+            }
+        }
+
+        async function urunleriListele() {
+            try {
+                const response = await fetch('/api/urunler');
+                tumUrunler = await response.json(); 
+                tabloyuFiltreleVeBas(); 
+                runsGrafik();
+            } catch (error) {
+                console.error("Hata: ", error);
+            }
+        }
+
+        function runsGrafik() {
+            const ctx = document.getElementById('stokGrafik').getContext('2d');
+            if (stokGrafikObjesi) { stokGrafikObjesi.destroy(); }
+
+            const neonRenkler = ['rgba(52, 211, 153, 0.25)', 'rgba(96, 165, 250, 0.25)', 'rgba(248, 113, 113, 0.25)', 'rgba(251, 191, 36, 0.25)', 'rgba(167, 139, 250, 0.25)'];
+            const neonBorderlar = ['rgba(52, 211, 153, 1)', 'rgba(96, 165, 250, 1)', 'rgba(248, 113, 113, 1)', 'rgba(251, 191, 36, 1)', 'rgba(167, 139, 250, 1)'];
+
+            const urunIsimleri = tumUrunler.map(u => u.ad);
+            const urunStoklari = tumUrunler.map(u => u.stokMiktari);
+
+            stokGrafikObjesi = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: urunIsimleri,
+                    datasets: [{
+                        label: 'Stok Miktarı',
+                        data: urunStoklari,
+                        backgroundColor: neonRenkler.slice(0, tumUrunler.length),
+                        borderColor: neonBorderlar.slice(0, tumUrunler.length),
+                        borderWidth: 2,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: '#374151' }, ticks: { color: '#9ca3af', font: { size: 11 } } },
+                        x: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 11 } } }
+                    }
+                }
+            });
+        }
+
+        function tabloyuFiltreleVeBas() {
+            const aramaMetni = document.getElementById('aramaKutusu').value.toLowerCase();
+            const secilenKategori = document.getElementById('kategoriFiltre').value; 
+            const sadeceKritikMi = document.getElementById('kritikFiltre').checked;
+            const tabloGövde = document.getElementById('urunTabloGövde');
+            
+            tabloGövde.innerHTML = ''; 
+
+            const filtrelenmisUrunler = tumUrunler.filter(urun => {
+                const adEşleşiyor = urun.ad.toLowerCase().includes(aramaMetni);
+                const kritikEşleşiyor = sadeceKritikMi ? urun.kritikStokMu : true;
+                const kategoriEşleşiyor = secilenKategori === 'hepsi' || urun.kategoriId == secilenKategori;
+                
+                return adEşleşiyor && kritikEşleşiyor && kategoriEşleşiyor;
+            });
+
+            if (filtrelenmisUrunler.length === 0) {
+                tabloGövde.innerHTML = `<tr><td colspan="7" class="text-center py-8 text-gray-500 italic text-xs">Aranan kriterlere uygun ürün bulunamadı. 🔍</td></tr>`;
+                return;
+            }
+
+            filtrelenmisUrunler.forEach(urun => {
+                const durumRozeti = urun.kritikStokMu 
+                    ? `<span class="bg-red-500/10 text-red-400 px-2 py-0.5 rounded border border-red-500/20 text-xs font-medium">⚠️ Kritik Stok</span>`
+                    : `<span class="bg-emerald-500/10 text-emerald-400 px-2 py-0.5 rounded border border-emerald-500/20 text-xs font-medium">Normal</span>`;
+
+                const kategoriAdi = urun.kategori 
+                    ? `<span class="bg-blue-500/10 text-blue-400 px-2 py-1 rounded-md border border-blue-500/10 text-xs font-medium">${urun.kategori.ad}</span>`
+                    : `<span class="text-gray-600 italic text-xs">Belirtilmedi</span>`;
+
+                const guvenliAd = urun.ad.replace(/'/g, "\\'");
+
+                const satir = `
+                    <tr class="hover:bg-gray-700/30 transition">
+                        <td class="py-3 px-4 font-mono text-gray-400">${urun.id}</td>
+                        <td class="py-3 px-4 font-medium text-white">${urun.ad}</td>
+                        <td class="py-3 px-4">${kategoriAdi}</td>
+                        <td class="py-3 px-4 text-emerald-400 font-semibold">${urun.fiyat.toLocaleString('tr-TR')} TL</td>
+                        <td class="py-3 px-4 font-bold">${urun.stokMiktari}</td>
+                        <td class="py-3 px-4">${durumRozeti}</td>
+                        <td class="py-3 px-4 text-right space-x-1.5 whitespace-nowrap">
+                            <button onclick="modalAc(${urun.id}, '${guvenliAd}', ${urun.fiyat}, ${urun.stokMiktari}, ${urun.kategoriId}, true)" class="text-blue-400 hover:text-blue-300 font-medium text-xs transition cursor-pointer bg-blue-500/10 hover:bg-blue-500/20 px-2 py-1 rounded border border-blue-500/20">
+                                Stok Ekle
+                            </button>
+                            <button onclick="modalAc(${urun.id}, '${guvenliAd}', ${urun.fiyat}, ${urun.stokMiktari}, ${urun.kategoriId}, false)" class="text-emerald-400 hover:text-emerald-300 font-medium text-xs transition cursor-pointer bg-emerald-500/10 hover:bg-emerald-500/20 px-2 py-1 rounded border border-emerald-500/20">
+                                Satış Yap
+                            </button>
+                            <button onclick="urunSil(${urun.id})" class="text-red-400 hover:text-red-300 font-medium text-xs transition cursor-pointer bg-red-500/10 hover:bg-red-500/20 px-2 py-1 rounded border border-red-500/20">
+                                Sil
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tabloGövde.innerHTML += satir;
+            });
+        }
+
+        function modalAc(id, ad, fiyat, mevcutStok, kategoriId, isEkleme) {
+            seciliUrunData = { id, ad, fiyat, mevcutStok, kategoriId, isEkleme };
+
+            const baslik = document.getElementById('modalBaslik');
+            const aciklama = document.getElementById('modalAciklama');
+            const input = document.getElementById('modalAdetInput');
+            const onayButon = document.getElementById('modalOnayButon');
+
+            if (isEkleme) {
+                baslik.innerText = `Stok Ekleme Modülü`;
+                baslik.className = "text-lg font-bold text-blue-400 border-b border-gray-700 pb-2";
+                aciklama.innerText = `"${ad}" ürünü için eklenecek stok miktarını giriniz:`;
+                input.value = "10";
+                onayButon.className = "bg-blue-600 hover:bg-blue-500 text-white font-medium px-5 py-2 rounded-lg text-sm transition duration-200 cursor-pointer shadow-lg";
+            } else {
+                baslik.innerText = `Ürün Satış Modülü`;
+                baslik.className = "text-lg font-bold text-emerald-400 border-b border-gray-700 pb-2";
+                aciklama.innerText = `"${ad}" ürünü için satılacak miktarı giriniz (Mevcut Stok: ${mevcutStok}):`;
+                input.value = "1";
+                onayButon.className = "bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-5 py-2 rounded-lg text-sm transition duration-200 cursor-pointer shadow-lg";
+            }
+
+            document.getElementById('stokModal').classList.remove('hidden');
+            input.focus();
+        }
+
+        function modalKapat() {
+            document.getElementById('stokModal').classList.add('hidden');
+            seciliUrunData = null;
+        }
+
+        async function modalOnayla() {
+            if (!seciliUrunData) return;
+
+            const inputAdet = parseInt(document.getElementById('modalAdetInput').value);
+
+            if (isNaN(inputAdet) || inputAdet <= 0) {
+                alert("Lütfen geçerli ve pozitif bir miktar giriniz.");
+                return;
+            }
+
+            let yeniStok = seciliUrunData.mevcutStok;
+
+            if (seciliUrunData.isEkleme) {
+                yeniStok += inputAdet;
+            } else {
+                if (inputAdet > seciliUrunData.mevcutStok) {
+                    alert(`Yetersiz stok! Depoda yalnızca ${seciliUrunData.mevcutStok} adet ürün bulunmaktadır.`);
+                    return;
+                }
+                yeniStok -= inputAdet;
+            }
+
+            const guncelUrun = {
+                id: seciliUrunData.id,
+                ad: seciliUrunData.ad,
+                fiyat: seciliUrunData.fiyat,
+                stokMiktari: yeniStok,
+                kategoriId: seciliUrunData.kategoriId 
+            };
+
+            try {
+                const response = await fetch(`/api/urunler/${seciliUrunData.id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(guncelUrun)
+                });
+
+                if (response.ok) {
+                    modalKapat();
+                    urunleriListele(); 
+                    istatistikleriGetir();
+                }
+            } catch (error) {
+                console.error("Hata: ", error);
+            }
+        }
+
+        async function istatistikleriGetir() {
+            try {
+                const response = await fetch('/api/urunler/istatistikler');
+                const data = await response.json();
+
+                document.getElementById('statToplamCesit').innerText = data.toplamCesit;
+                document.getElementById('statToplamDeger').innerText = data.toplamDeger.toLocaleString('tr-TR') + ' TL';
+                document.getElementById('statKritikSayi').innerText = data.kritikStokSayisi;
+            } catch (error) {
+                console.error("Hata: ", error);
+            }
+        }
+
+        async function urunEkle() {
+            const adInput = document.getElementById('urunAdi');
+            const katSelect = document.getElementById('urunKategori'); 
+            const fiyatInput = document.getElementById('urunFiyat');
+            const stokInput = document.getElementById('urunStok');
+
+            if (!adInput.value || !fiyatInput.value || !stokInput.value) {
+                alert("Lütfen tüm alanları eksiksiz doldurunuz.");
+                return;
+            }
+
+            const yeniUrun = {
+                ad: adInput.value,
+                kategoriId: parseInt(katSelect.value), 
+                fiyat: parseFloat(fiyatInput.value),
+                stokMiktari: parseInt(stokInput.value)
+            };
+
+            try {
+                const response = await fetch('/api/urunler', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(yeniUrun)
+                });
+
+                if (response.ok) {
+                    adInput.value = '';
+                    fiyatInput.value = '';
+                    stokInput.value = '';
+                    
+                    urunleriListele();
+                    istatistikleriGetir();
+                }
+            } catch (error) {
+                console.error("Hata: ", error);
+            }
+        }
+
+        async function urunSil(id) {
+            if (!confirm("Bu ürünü depodan tamamen silmek istediğinize emin misiniz?")) return;
+
+            try {
+                const response = await fetch(`/api/urunler/${id}`, { method: 'DELETE' });
+                if (response.ok) {
+                    urunleriListele();
+                    istatistikleriGetir();
+                }
+            } catch (error) {
+                console.error("Hata: ", error);
+            }
+        }
+    </script>
+</body>
+</html>

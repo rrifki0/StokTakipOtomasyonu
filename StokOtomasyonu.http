@@ -1,0 +1,6 @@
+@StokOtomasyonu_HostAddress = http://localhost:5159
+
+GET {{StokOtomasyonu_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

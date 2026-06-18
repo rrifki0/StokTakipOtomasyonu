@@ -1,0 +1,13 @@
+### Ürün Güncelleme Testi (ID'si 1 olan ürünü günceller)
+PUT http://localhost:5159/api/urunler/1
+Content-Type: application/json
+
+{
+  "id": 1,
+  "ad": "PlayStation 5 Slim",
+  "fiyat": 27500,
+  "stokMiktari": 3
+}
+
+### Ürün Silme Testi (ID'si 1 olan ürünü siler)
+DELETE http://localhost:5159/api/urunler/1
